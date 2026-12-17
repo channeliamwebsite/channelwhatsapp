@@ -23,9 +23,13 @@ export interface WebhookStore {
   ingestFunnelEvent(event: FunnelEventInput): Promise<void>;
   /** Records that a signed event for this workspace arrived (webhook proven end to end). Optional. */
   markWebhookReceived?(workspaceId: string, at: string): Promise<void>;
+  /** Forwards an integration message's status to the CRM; throws when it should be retried. Optional. */
+  forwardIntegrationStatus?(event: IntegrationStatus): Promise<void>;
   /** Campaigns where this contact is still in the funnel. */
   activeCampaignIds(workspaceId: string, contactId: string): Promise<string[]>;
 }
+
+export type IntegrationStatus = { crmMessageId: string; waMessageId: string; status: StatusEvent["status"]; timestamp: string; error?: string };
 
 export type ProcessSummary = { inbound: number; statuses: number; optOuts: number; replies: number; unknownNumbers: number; unmatchedStatuses: number };
 
@@ -90,6 +94,10 @@ export async function processWebhookBatches(batches: WebhookBatch[], store: Webh
       if (s.status === "failed" && s.error?.code === 131050 && ref.contactId) {
         await store.optOutContact(workspaceId, ref.contactId, s.timestamp, "Meta: user stopped marketing messages");
         summary.optOuts++;
+      }
+      // Last, so everything above is already stored when a failed forward makes Meta retry the batch.
+      if (ref.kind === "integration" && ref.crmMessageId && store.forwardIntegrationStatus) {
+        await store.forwardIntegrationStatus({ crmMessageId: ref.crmMessageId, waMessageId: s.waMessageId, status: s.status, timestamp: s.timestamp, error: classified?.message });
       }
     }
   }

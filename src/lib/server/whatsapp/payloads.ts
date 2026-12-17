@@ -26,7 +26,15 @@ export function buildTextPayload(to: string, body: string, previewUrl = false) {
   return { messaging_product: "whatsapp", recipient_type: "individual", to: toRecipient(to), type: "text", text: { body: text, preview_url: previewUrl } };
 }
 
-type Component = { type: "body" | "header"; parameters: ({ type: "text"; text: string } | ReturnType<typeof headerParameter>)[] };
+type Component = { type: "body" | "header"; parameters: ({ type: "text"; text: string; parameter_name?: string } | ReturnType<typeof headerParameter>)[] };
+
+/** Named body parameters ({{attendee_name}}), in order of first use. Meta names are lowercase with underscores. */
+const namedParameters = (body: string) => [...new Set([...body.matchAll(/\{\{([a-z_][a-z0-9_]*)\}\}/g)].map((m) => m[1]))];
+
+/** Body variables a template needs: positional {{1}}… or, when none, named ones. */
+export function templateVariableCount(template: Pick<WhatsAppTemplate, "body">) {
+  return placeholderCount([template as WhatsAppTemplate]) || namedParameters(template.body).length;
+}
 
 /**
  * Template payload from a dashboard template record. Only templates whose
@@ -45,14 +53,16 @@ export function buildTemplatePayload(to: string, template: WhatsAppTemplate, var
   if (template.buttons.some((b) => b.type === "url" && /\{\{\d+\}\}/.test(b.url))) {
     throw new PayloadError("Dynamic URL buttons are not supported yet.");
   }
-  const needed = placeholderCount([template]);
+  const positional = placeholderCount([template]);
+  const names = positional ? [] : namedParameters(template.body);
+  const needed = positional || names.length;
   const values = variables.slice(0, needed).map((v) => v.trim());
   if (values.length < needed || values.some((v) => !v)) throw new PayloadError(`Template “${template.name}” needs ${needed} non-empty variable(s).`);
   if (values.some((v) => v.length > 1024 || /[\n\t]| {5,}/.test(v))) throw new PayloadError("Template variables can’t contain new lines, tabs, more than 4 spaces in a row, or exceed 1024 characters.");
 
   const components: Component[] = [
     ...(mediaHeader ? [{ type: "header" as const, parameters: [headerParameter(mediaHeader, template.headerMedia!)] }] : []),
-    ...(needed ? [{ type: "body" as const, parameters: values.map((text) => ({ type: "text" as const, text })) }] : []),
+    ...(needed ? [{ type: "body" as const, parameters: values.map((text, i) => ({ type: "text" as const, text, ...(names.length ? { parameter_name: names[i] } : {}) })) }] : []),
   ];
   return {
     messaging_product: "whatsapp",

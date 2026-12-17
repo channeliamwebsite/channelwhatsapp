@@ -6,7 +6,7 @@
  */
 import { db } from "../firebase-admin";
 
-export type WaMessageKind = "funnel" | "reply" | "automation" | "test";
+export type WaMessageKind = "funnel" | "reply" | "automation" | "test" | "integration";
 
 export type WaMessageRef = {
   waMessageId: string;
@@ -18,6 +18,8 @@ export type WaMessageRef = {
   conversationId?: string;
   /** Conversation message document id (replies). */
   messageId?: string;
+  /** CRM message id (integration sends) — statuses are forwarded to the CRM with it. */
+  crmMessageId?: string;
   createdAt: string;
 };
 
