@@ -7,6 +7,7 @@ import { applyStatusUpdate, ingestInboundMessage } from "../conversations";
 import { db } from "../firebase-admin";
 import { ingestEvent } from "../funnel-pipeline";
 import { logActivity, wsRef } from "../repo";
+import { forwardIntegrationStatus } from "../integrations/status-forward";
 import { lookupWaMessage } from "./message-map";
 import type { WebhookStore } from "./webhook";
 
@@ -38,6 +39,7 @@ export const firestoreWebhookStore: WebhookStore = {
   },
 
   lookupWaMessage,
+  forwardIntegrationStatus,
 
   async markWebhookReceived(workspaceId, at) {
     await wsRef(workspaceId).update({ "whatsappAccount.webhookStatus": "verified", "whatsappAccount.webhookLastEventAt": at });
