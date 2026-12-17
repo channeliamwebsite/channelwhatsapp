@@ -17,13 +17,13 @@ const WS = "ws-shepower";
 const KEY = "0b8dbd47-8c2e-4e56-bd63-cb53bf102510";
 
 const template = (over: Partial<WhatsAppTemplate> = {}): WhatsAppTemplate => ({
-  id: "t1", name: "shepower_ticket", category: "UTILITY", language: "en", status: "approved", wabaId: "waba1",
+  id: "t1", name: "shepower_utility", category: "UTILITY", language: "en", status: "approved", wabaId: "waba1",
   header: { type: "image" }, body: "Hello {{1}}, Please present this ticket at the event registration counter for entry verification.",
   footer: "ShePower Team", buttons: [], ...over,
 });
 const workspace = (status = "connected") => ({ id: WS, whatsappAccount: { status } }) as unknown as Workspace;
 const body = (over: Record<string, unknown> = {}) => JSON.stringify({
-  idempotencyKey: KEY, workspaceId: WS, to: "919800000000", template: "shepower_ticket", language: "en",
+  idempotencyKey: KEY, workspaceId: WS, to: "919800000000", template: "shepower_utility", language: "en",
   variables: ["Asha Rao"], headerImage: { mimeType: "image/png", base64: PNG }, ...over,
 });
 const signed = (raw: string, ts = String(NOW / 1000), secret = SECRET) => ({ timestamp: ts, signature: signIntegration(secret, ts, raw) });
@@ -52,7 +52,7 @@ function fakeDeps(over: Partial<TicketDeps> = {}) {
   return { deps, log, sends };
 }
 
-test("valid request uploads this attendee's QR and sends shepower_ticket with one variable", async () => {
+test("valid request uploads this attendee's QR and sends shepower_utility with one variable", async () => {
   const { deps, log } = fakeDeps();
   const raw = body();
   const res = await handleTicketRequest(raw, signed(raw), deps);
@@ -63,7 +63,7 @@ test("valid request uploads this attendee's QR and sends shepower_ticket with on
   assert.deepEqual(m.variables, ["Asha Rao"]);
   assert.equal(m.template.headerMedia?.source === "upload" && m.template.headerMedia.mediaId, "media-1");
   const payload = buildTemplatePayload(m.to, m.template, m.variables) as { template: { name: string; components: unknown[] } };
-  assert.equal(payload.template.name, "shepower_ticket");
+  assert.equal(payload.template.name, "shepower_utility");
   assert.deepEqual(payload.template.components, [
     { type: "header", parameters: [{ type: "image", image: { id: "media-1" } }] },
     { type: "body", parameters: [{ type: "text", text: "Asha Rao" }] },
@@ -128,7 +128,7 @@ test("unapproved, missing or mismatched templates are rejected; other templates 
     assert.equal(log.sent.length, 0);
   }
   const { deps } = fakeDeps();
-  for (const over of [{ template: "shepower_ticket_v2" }, { language: "en_US" }, { variables: ["A", "B"] }, { variables: [] }]) {
+  for (const over of [{ template: "shepower_ticket" }, { template: "shepower_ticket_v2" }, { language: "en_US" }, { variables: ["A", "B"] }, { variables: [] }]) {
     const raw = body(over);
     assert.equal((await handleTicketRequest(raw, signed(raw), deps)).status, 400);
   }
