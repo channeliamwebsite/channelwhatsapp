@@ -14,7 +14,7 @@ import type { Workspace } from "@/types/workspace";
 import type { OutboundMessage, SendResult } from "../sender";
 import { templateVariableCount } from "../whatsapp/payloads";
 
-export const TICKET_TEMPLATE = "shepower_ticket";
+export const TICKET_TEMPLATE = "shepower_utility";
 export const TICKET_LANGUAGE = "en";
 export const MAX_SKEW_SECONDS = 300;
 export const MAX_IMAGE_BYTES = 1_000_000;

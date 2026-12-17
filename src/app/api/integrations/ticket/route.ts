@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { db } from "@/lib/server/firebase-admin";
-import { handleTicketRequest, STALE_CLAIM_MS, type TicketDeps } from "@/lib/server/integrations/ticket";
+import { handleTicketRequest, STALE_CLAIM_MS, TICKET_TEMPLATE, type TicketDeps } from "@/lib/server/integrations/ticket";
 import { listOwned, wsRef } from "@/lib/server/repo";
 import { getSender } from "@/lib/server/sender";
 import { createWhatsAppClient } from "@/lib/server/whatsapp/client";
@@ -30,7 +30,7 @@ const deps: TicketDeps = {
     const data = (await tx.get(ref)).data() as { status?: string; waMessageId?: string; startedAt?: string } | undefined;
     if (data?.status === "sent" && data.waMessageId) return { state: "sent" as const, waMessageId: data.waMessageId };
     if (data?.status === "sending" && Date.now() - Date.parse(data.startedAt ?? "") < STALE_CLAIM_MS) return { state: "busy" as const };
-    tx.set(ref, { status: "sending", startedAt: new Date().toISOString(), template: "shepower_ticket" });
+    tx.set(ref, { status: "sending", startedAt: new Date().toISOString(), template: TICKET_TEMPLATE });
     return { state: "new" as const };
   }),
   async release(workspaceId, key) {
